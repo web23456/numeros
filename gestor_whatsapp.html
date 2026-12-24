@@ -527,7 +527,8 @@
         <span class="layer-pill" id="pillLS">Capa 1: LocalStorage</span>
         <span class="layer-pill" id="pillIDB">Capa 2: IndexedDB</span>
         <span class="layer-pill" id="pillSS">Capa 3: Sesión</span>
-        <span class="layer-pill layer-ok">Capa 4: Respaldo JSON</span>
+        <span class="layer-pill" id="pillCache">Capa 4: Caché</span>
+        <span class="layer-pill layer-ok">Capa 5: Respaldo JSON</span>
       </div>
       <div style="color: var(--muted);" id="lastSyncText">Sincronizando...</div>
     </div>
@@ -666,6 +667,34 @@
     };
     const IDB_NAME = "WA_Gestor_Multicapa_DB";
     const IDB_STORE = "state_store";
+    const CACHE_NAME = "wa_gestor_cache_v1";
+    const CACHE_URL = "https://wa-gestor.local/state.json";
+
+    async function readCacheAPI() {
+      if (!("caches" in window)) return null;
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const resp = await cache.match(CACHE_URL);
+        if (!resp) return null;
+        return await resp.json();
+      } catch {
+        return null;
+      }
+    }
+
+    async function writeCacheAPI(data) {
+      if (!("caches" in window)) return false;
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const resp = new Response(JSON.stringify(data), {
+          headers: { "Content-Type": "application/json" }
+        });
+        await cache.put(CACHE_URL, resp);
+        return true;
+      } catch {
+        return false;
+      }
+    }
 
     let appState = {
       version: 2,
@@ -832,6 +861,10 @@
       } catch {}
       setPill("pillSS", ssOk, "Sesión");
 
+      // Layer 4: Cache Storage API
+      const cacheOk = await writeCacheAPI(appState);
+      setPill("pillCache", cacheOk, "Caché");
+
       const nowStr = new Date().toLocaleTimeString();
       document.getElementById("lastSyncText").textContent = `Último guardado multicapa: ${nowStr}`;
       document.getElementById("msgSaveStatus").textContent = `✅ Guardado en memoria multicapa (${nowStr})`;
@@ -853,7 +886,8 @@
       } catch {}
 
       const fromLegacy = readLegacyState();
-      appState = mergeStates([fromLS, fromIDB, fromSS, fromWin, fromLegacy]);
+      const fromCache = await readCacheAPI();
+      appState = mergeStates([fromLS, fromIDB, fromCache, fromSS, fromWin, fromLegacy]);
       if (!appState.message || !appState.message.trim()) {
         appState.message = DEFAULT_PRESET_MESSAGE;
       }
