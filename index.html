@@ -714,6 +714,7 @@
       updatedAt: 0,
       message: DEFAULT_PRESET_MESSAGE,
       waMode: "api",
+      currentPage: 1,
       sentMap: {},       // { "+5351953240": "2026-12-12 23:55" }
       extraContacts: [], // imported contacts
       lastBatch: []      // array of normalized phones
@@ -837,6 +838,7 @@
         updatedAt: newest.updatedAt || Date.now(),
         message: newest.message || valid.find(s => s.message)?.message || "",
         waMode: newest.waMode || "api",
+        currentPage: newest.currentPage || 1,
         sentMap: mergedSent,
         extraContacts: mergedExtra,
         lastBatch: Array.isArray(newest.lastBatch) ? newest.lastBatch : []
@@ -910,6 +912,7 @@
 
       document.getElementById("presetMessage").value = appState.message;
       document.getElementById("waModeSelect").value = appState.waMode || "api";
+      currentPage = Math.max(1, parseInt(appState.currentPage, 10) || 1);
       updateCharCount();
 
       loadAllContacts();
@@ -1427,15 +1430,25 @@
     ["searchInput", "idFromInput", "idToInput", "statusFilter", "countryFilter", "pageSizeSelect"].forEach(id => {
       document.getElementById(id).addEventListener("input", () => {
         currentPage = 1;
+        appState.currentPage = 1;
+        persistAllLayers();
         renderTable();
       });
     });
 
     document.getElementById("btnPrev").addEventListener("click", () => {
-      if (currentPage > 1) { currentPage--; renderTable(); }
+      if (currentPage > 1) {
+        currentPage--;
+        appState.currentPage = currentPage;
+        persistAllLayers();
+        renderTable();
+      }
     });
     document.getElementById("btnNext").addEventListener("click", () => {
-      currentPage++; renderTable();
+      currentPage++;
+      appState.currentPage = currentPage;
+      persistAllLayers();
+      renderTable();
     });
 
     // Import CSV/TXT with automatic deduplication
