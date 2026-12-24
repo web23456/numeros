@@ -569,6 +569,8 @@
     <div class="toolbar">
       <div class="filters">
         <input type="text" id="searchInput" placeholder="Buscar por ID, número o nombre..." />
+        <input type="number" id="idFromInput" placeholder="ID desde" min="1" style="width: 110px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 10px; font-size: 0.9rem; outline: none;" />
+        <input type="number" id="idToInput" placeholder="ID hasta" min="1" style="width: 110px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 10px; font-size: 0.9rem; outline: none;" />
         <select id="statusFilter">
           <option value="all">Todos los estados</option>
           <option value="pending">Solo Pendientes</option>
@@ -967,10 +969,16 @@
 
     function getFilteredContacts() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const idFromRaw = document.getElementById("idFromInput").value.trim();
+      const idToRaw = document.getElementById("idToInput").value.trim();
+      const idFrom = idFromRaw !== "" ? parseInt(idFromRaw, 10) : null;
+      const idTo = idToRaw !== "" ? parseInt(idToRaw, 10) : null;
       const status = document.getElementById("statusFilter").value;
       const country = document.getElementById("countryFilter").value;
 
       return contacts.filter(c => {
+        if (idFrom !== null && !Number.isNaN(idFrom) && c.id < idFrom) return false;
+        if (idTo !== null && !Number.isNaN(idTo) && c.id > idTo) return false;
         const isSent = Boolean(appState.sentMap[c.norm]);
         if (status === "sent" && !isSent) return false;
         if (status === "pending" && isSent) return false;
@@ -1366,7 +1374,7 @@
     });
 
     // Filters & pagination
-    ["searchInput", "statusFilter", "countryFilter", "pageSizeSelect"].forEach(id => {
+    ["searchInput", "idFromInput", "idToInput", "statusFilter", "countryFilter", "pageSizeSelect"].forEach(id => {
       document.getElementById(id).addEventListener("input", () => {
         currentPage = 1;
         renderTable();
